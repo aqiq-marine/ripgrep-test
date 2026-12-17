@@ -43,3 +43,6 @@ jobs:
           echo.
           echo === Literal replacement ===
           echo abcslide-01.jpg | rg "([^s]+)(slide.*)" -r "TEST ABC"
+          echo.
+          echo === With CRLF-aware line handling ===
+          echo abcslide-01.jpg | rg --crlf "([^s]+)(slide.*)" -r "echo $0 $1"
