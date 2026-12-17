@@ -1,0 +1,45 @@
+name: Reproduce ripgrep replacement on Windows cmd
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  reproduce:
+    runs-on: windows-latest
+    steps:
+      - name: Install ripgrep 15.1.0
+        shell: pwsh
+        run: |
+          $version = "15.1.0"
+          $archive = Join-Path $env:RUNNER_TEMP "ripgrep.zip"
+          $destination = Join-Path $env:RUNNER_TEMP "ripgrep"
+          $url = "https://github.com/BurntSushi/ripgrep/releases/download/$version/ripgrep-$version-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $destination -Force
+          $rg = Get-ChildItem $destination -Recurse -Filter rg.exe | Select-Object -First 1
+          if (-not $rg) { throw "rg.exe was not found in the release archive" }
+          $rg.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          & $rg.FullName --version
+
+      - name: Reproduce the reported command in cmd.exe
+        shell: cmd
+        run: |
+          echo === ripgrep version ===
+          rg --version
+          echo.
+          echo === Reported command ===
+          echo abcslide-01.jpg | rg "([^s]+)(slide.*)" -r "echo $0 $1"
+          echo.
+          echo === TEST prefix ===
+          echo abcslide-01.jpg | rg "([^s]+)(slide.*)" -r "TEST $0 $1"
+          echo.
+          echo === Capture 0 only ===
+          echo abcslide-01.jpg | rg "([^s]+)(slide.*)" -r "$0"
+          echo.
+          echo === Capture 1 only ===
+          echo abcslide-01.jpg | rg "([^s]+)(slide.*)" -r "$1"
+          echo.
+          echo === Literal replacement ===
+          echo abcslide-01.jpg | rg "([^s]+)(slide.*)" -r "TEST ABC"
